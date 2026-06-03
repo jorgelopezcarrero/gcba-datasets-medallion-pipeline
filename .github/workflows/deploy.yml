@@ -1,0 +1,38 @@
+name: Deploy Data Pipelines to Databricks
+
+on:
+  push:
+    branches:
+      - main  # Se dispara automáticamente cuando guardamos cambios en main
+
+jobs:
+  deploy-notebooks:
+    runs-on: ubuntu-latest
+
+    steps:
+    # Paso 1: Clonar el código del repositorio en el servidor temporal de GitHub
+    - name: Checkout Repository
+      uses: actions/checkout@v3
+
+    # Paso 2: Configurar el entorno de Python
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+
+    # Paso 3: Instalar la herramienta de comandos de Databricks (CLI)
+    - name: Install Databricks CLI
+      run: |
+        pip install databricks-cli
+
+    # Paso 4: Autenticar y desplegar los archivos en el Workspace de Databricks
+    - name: Deploy to Databricks Workspace
+      env:
+        DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+        DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      run: |
+        # Crea la estructura de carpetas en el Workspace compartido de Databricks
+        databricks workspace mkdirs /Shared/gcba_medallion_course
+        
+        # Sincroniza la carpeta local 'notebooks' de GitHub con Databricks (Sobreescribe si ya existe)
+        databricks workspace import_dir ./notebooks /Shared/gcba_medallion_course --overwrite
